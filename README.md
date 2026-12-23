@@ -5,6 +5,17 @@ GeoNature Android mobile application for _Occtax_ GeoNature module.
 Based on [datasync module](https://github.com/PnX-SI/gn_mobile_core) to synchronize data and
 [maps module](https://github.com/PnX-SI/gn_mobile_maps) to show maps data.
 
+## iPhone
+
+The [native iPhone client](ios/README.md) targets iOS 17 and later. It uses the Android
+2.8.1 workflow and the same GeoNature configuration. See the [parity and test report](ios/PARITY.md)
+before using it in the field. The Android build is independent of Xcode.
+
+For an official release, an eligible public entity or nonprofit acting as publisher may
+[request an Apple Developer Program fee waiver](https://developer.apple.com/help/account/membership/fee-waivers/).
+Apple reviews each request. The account holder must reconfirm eligibility annually.
+This does not establish that PnX-SI or any particular organization qualifies.
+
 ## Documentation
 
 - [Installation (in French)](./docs/installation-fr.adoc)
