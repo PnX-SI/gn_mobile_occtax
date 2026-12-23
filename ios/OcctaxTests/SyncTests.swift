@@ -14,7 +14,18 @@ private final class Stub: URLProtocol {
         let url = request.url!
         let path = url.path
         var body = "{}", status = 200
-        if request.httpMethod == "GET", path.hasSuffix("/releve/123") {
+        if request.httpMethod == "GET", path.hasSuffix("/gn_commons/t_mobile_apps") {
+            Self.lock.withLock { Self.requests.append(url.query ?? "unfiltered") }
+            if path.hasPrefix("/legacy/") {
+                body = url.query == nil
+                    ? #"[{"app_code":"OCCTAX2","package":"fr.geonature.occtax2","settings":{"sync":{"gn_application_id":3}}}]"#
+                    : "[]"
+            } else if url.query == "app_code=OCCTAX" {
+                body = #"[{"app_code":"OCCTAX","package":"fr.geonature.occtax2","settings":{"sync":{"gn_application_id":1}}}]"#
+            } else {
+                status = 500
+            }
+        } else if request.httpMethod == "GET", path.hasSuffix("/releve/123") {
             body =
                 #"{"releve":{"id":123,"properties":{"id_dataset":12,"id_digitiser":42,"t_occurrences_occtax":[{"cd_nom":9,"nom_cite":"B","cor_counting_occtax":[{"count_min":1,"count_max":1}]}]}}}"#
         } else if path.contains("get_id_table_location") {
@@ -69,6 +80,22 @@ final class SyncTests: XCTestCase {
         try db.save(r)
         return (Upload(client: api, account: user, storage: db, catalog: catalog), r)
     }
+    func testSettingsAvoidBrokenApplicationList() async throws {
+        let (upload, _) = try scenario(fail: nil)
+        let settings = try await upload.client.settings()
+        XCTAssertEqual(settings["sync"]["gn_application_id"].int, 1)
+        XCTAssertEqual(Stub.requests, ["app_code=OCCTAX"])
+    }
+
+    func testSettingsFindAlternateAppCodeByPackage() async throws {
+        let (upload, _) = try scenario(fail: nil)
+        let client = GeoNature(server: try GeoNature.validate("https://example.invalid/legacy"),
+                               session: upload.client.session)
+        let settings = try await client.settings()
+        XCTAssertEqual(settings["sync"]["gn_application_id"].int, 3)
+        XCTAssertEqual(Stub.requests, ["app_code=OCCTAX", "unfiltered"])
+    }
+
     func testFourUncertainWritesRemainLocked() async throws {
         for stage in 1...4 {
             let (upload, original) = try scenario(fail: stage)

@@ -86,10 +86,17 @@ struct GeoNature {
         }
     }
     func settings() async throws -> JSON {
-        let apps = try await json("gn_commons/t_mobile_apps")
+        let endpoint = "gn_commons/t_mobile_apps"
+        let package = "fr.geonature.occtax2"
+        // GeoNature reads every matching settings file. An unrelated broken file can fail the entire list.
+        var apps = try await json(endpoint, query: ["app_code": "OCCTAX"]).array
+        if !apps.contains(where: { $0["package"].text == package }) {
+            // Some installations register this package as OCCTAX2 or use a custom app code.
+            apps = try await json(endpoint).array
+        }
         guard
-            let app = apps.array.first(where: { $0["package"].text == "fr.geonature.occtax2" })
-                ?? apps.array.first(where: { $0["app_code"].text.hasPrefix("OCCTAX") })
+            let app = apps.first(where: { $0["package"].text == package })
+                ?? apps.first(where: { $0["app_code"].text.hasPrefix("OCCTAX") })
         else { throw Failure("Occtax Mobile n’est pas configuré sur ce serveur.") }
         let config = app["settings"]
         if config["sync"] != .null { return config }
